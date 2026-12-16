@@ -1,0 +1,36 @@
+name: riwaq-phone-mask
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Mask the demo phone number in place
+        run: |
+          python3 - <<'PY'
+          import glob
+          files = sorted(glob.glob('**/*.html', recursive=True))
+          hits = 0
+          for p in files:
+              s = open(p, encoding='utf-8').read()
+              o = s
+              s = s.replace('+20 110 893 2566', '+20 1XX XXX XXXX')
+              s = s.replace('201108932566', '201XXXXXXXXX')
+              if s != o:
+                  hits += o.count('+20 110 893 2566') + o.count('201108932566')
+                  open(p, 'w', encoding='utf-8').write(s)
+          print('files', len(files), 'masked', hits)
+          PY
+      - name: Commit back to main and remove this workflow
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          rm -f .github/workflows/riwaq-phone-mask.yml
+          git add -A
+          git commit -m "Mask the demo phone number in the page copy"
+          git push origin HEAD:main
